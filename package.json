@@ -1,6 +1,6 @@
 {
   "name": "ac-obd",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "private": true,
   "scripts": {
     "test": "node tools/validate-data.js && node tests/run.js && node tests/obdex-tests.js && node tests/fix-tests.js && node tests/build-config-tests.js && node tests/dtc-manufacturer-tests.js && node tests/transmission-tests.js && node tests/pro-journal-tests.js && node tests/transport-tests.js && node tests/autodiag-tests.js && node tests/resume-tests.js && node tests/ecu-tests.js && node tests/drive-tests.js && node tests/ai-report-tests.js",

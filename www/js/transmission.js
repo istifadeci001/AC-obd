@@ -51,7 +51,7 @@
     return all.filter(function (x) { if (seen[x.responseId]) return false; seen[x.responseId] = true; return true; });
   }
   async function scan() {
-    OBD.stopPoll(); busy = true; error = ''; message = ''; result = null; render();
+    var wasPolling = OBD.polling; OBD.stopPoll(); OBD.S.hold = true; busy = true; error = ''; message = ''; result = null; render();
     try {
       result = await ELM.exclusive(async function (tx) {
         var out = { time: new Date().toISOString(), responders: [], notes: [] };
@@ -100,6 +100,7 @@
       if (!result.responders.length) error = 'TCM/ECU cavabı aşkarlanmadı. Bu, karobkanın nasaz olması demək deyil.';
       else message = 'ECU cavabları ayrıldı. TCM namizədi ayrıca işarələndi; PID nəticələri yalnız real cavaba əsaslanır.';
     } catch (e) { error = 'Skan alınmadı: ' + e.message; Log.add('TCM', error); }
+    OBD.S.hold = false; if (wasPolling) OBD.resumePoll();
     busy = false; render();
   }
   function hasData() { return !!(result || fluid.color || fluid.smell || fluid.debris); }
@@ -155,7 +156,8 @@
     if (/^tr-(color|smell|debris)$/.test(e.target.id)) Store.set('transmission_fluid', fluid);
   });
   window.addEventListener('hashchange', render);
-  OBD.on(function () { if (cur() === 'transmission' && !busy) render(); });
+  // hər ölçmədə yenidən çəkmək düymələri basılmaz edirdi: yalnız vəziyyət dəyişəndə
+  OBD.on(function (type) { if (type === 'state' && cur() === 'transmission' && !busy) render(); });
   var drawer = document.getElementById('drawerlist');
   function addDrawer() { if (drawer && !drawer.querySelector('a[href="#transmission"]')) { var a = document.createElement('a'); a.href = '#transmission'; a.textContent = 'Karobka testi'; drawer.appendChild(a); } }
   if (drawer) { new MutationObserver(addDrawer).observe(drawer, { childList: true }); addDrawer(); }

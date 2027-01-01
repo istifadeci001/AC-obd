@@ -7,7 +7,7 @@
   var TCM_REQ = ['2201A0', '21A0', '2101', '2102'];
   var MON = { 0x21: 'Katalizator (1-ci sıra)', 0x35: 'VVT (1-ci sıra)', 0x39: 'EVAP qapaq', 0x3A: 'EVAP 2,3 mm', 0x3B: 'EVAP 1,0 mm', 0x3C: 'EVAP 0,5 mm', 0x3D: 'EVAP təmizləmə axını', 0x41: 'O2 qızdırıcı B1S1', 0x42: 'O2 qızdırıcı B1S2', 0x01: 'O2 sensor B1S1', 0x02: 'O2 sensor B1S2', 0xA1: 'Misfire ümumi' };
 
-  function create(t) { return { t0: t, seen: {}, rows: [], st: {}, notes: [], tcm: [], tcmDtc: {}, tcmOk: null, fuel: { L: 0, sec: 0, km: 0, idleL: 0, idleSec: 0, src: '' }, last: null, snap: {}, vin: '', lastData: 0 }; }
+  function create(t) { return { t0: t, seen: {}, rows: [], st: {}, notes: [], tcm: [], tcmDtc: {}, tcmOk: null, tcmTries: 0, fuel: { L: 0, sec: 0, km: 0, idleL: 0, idleSec: 0, src: '' }, last: null, snap: {}, vin: '', lastData: 0 }; }
   function hex2(n) { return ('0' + n.toString(16)).slice(-2).toUpperCase(); }
   function f(v, d) { return v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toFixed(d === undefined ? 2 : d); }
 
@@ -53,8 +53,9 @@
     else if (v['43'] !== undefined && v['0C'] !== undefined) { air = v['43'] / 100 * 1.184 * vd * v['0C'] / 120; src = 'ECU mütləq yükü (PID 43), mühərrik ' + vd + ' L fərziyyəsi'; }
     else if (v['0B'] !== undefined && v['0F'] !== undefined && v['0C'] !== undefined) { air = v['0B'] * 1000 * vd / 1000 * v['0C'] / 120 * 0.8 / (287 * (v['0F'] + 273.15)) * 1000; src = 'MAP/IAT/RPM modeli, mühərrik ' + vd + ' L, VE=0.8 fərziyyəsi'; }
     if (air === null) return null;
-    // yanacaq kəsilməsi (mühərriklə tormozlama)
-    if (v['03'] === 4 || v['34'] > 1.5) return { v: 0, src: src };
+    // Yanacaq kəsilməsi (mühərriklə tormozlama). PID 03 = 4 yüksək yükdə zənginləşməni də bildirir,
+    // ona görə yalnız hərəkətdə, aşağı yükdə və 1000 rpm-dən yuxarıda sıfır sayılır.
+    if ((v['03'] === 4 || v['34'] > 1.5) && v['04'] < 35 && v['0D'] > 0 && v['0C'] > 1000) return { v: 0, src: src };
     return { v: air / (14.7 * lam) * 3600 / 745, src: src };
   }
 
@@ -92,7 +93,7 @@
     var reads = (d.snap.mode06 && d.snap.mode06.reads) || [], out = [];
     reads.forEach(function (r) {
       (r.tests || []).forEach(function (t) {
-        var res = t.limit === 'OUT' ? 'KEÇMƏYİB (ECU həddindən kənar)' : (t.limit === 'IN' ? 'keçib' : 'müqayisə edilmir');
+        var res = t.limit === 'OUT' ? 'KEÇMƏYİB (ECU-nun öz min/maks həddindən kənar; testin dəqiq adı istehsalçıya məxsusdur)' : (t.limit === 'IN' ? 'keçib' : 'müqayisə edilmir');
         out.push('MID ' + hex2(r.mid) + ' ' + (MON[r.mid] || (r.mid >= 0xA2 && r.mid <= 0xAD ? 'Misfire silindr ' + (r.mid - 0xA1) : 'digər monitor')) + ' | TID ' + hex2(t.tid) + ' | dəyər ' + t.v + ' | min ' + t.mn + ' | maks ' + t.mx + ' | ' + res);
       });
     });
@@ -191,7 +192,7 @@
     var never = sup.filter(function (id) { return ids.indexOf(id) < 0; });
     if (never.length) L.push('', 'ECU dəstəkləyir, amma rəqəm kimi yazılmayıb: ' + never.join(' '));
     L.push('', '=== KAROBKA (TCM) ===');
-    if (d.tcmOk === null) L.push('Karobka oxunuşu açılmayıb (tətbiqdə "Karobka oxunuşu" seçimini işarələyin).');
+    if (d.tcmOk === null) L.push(d.tcmTries ? 'Hələ cavab yoxdur (' + d.tcmTries + ' cəhd).' : 'Karobka oxunuşu açılmayıb (tətbiqdə "Karobka oxunuşu" seçimini işarələyin).');
     else {
       L.push('Cavab verən sorğular: ' + (d.tcmOk.length ? d.tcmOk.join(', ') : 'heç biri'));
       Object.keys(d.tcmDtc).forEach(function (m) { L.push('TCM Mode ' + m + ' cavabı: ' + d.tcmDtc[m]); });
@@ -249,6 +250,8 @@
   // Karobka: sorğular növbəyə ayrıca girir, sonda mühərrik ünvanı bərpa olunur.
   async function readTcm() {
     if (tcmBusy || !tcmOn || !cur || OBD.state !== 'ecu' || OBD.S.sim || OBD.S.hold) return;
+    // cavab yoxdursa: cəmi 3 cəhd, aralarında 60 san
+    if (cur.tcmOk === null && cur.tcmTries && Date.now() - tcmAt < 60000) return;
     tcmBusy = true; tcmAt = Date.now();
     var d = cur;
     try {
@@ -260,14 +263,15 @@
           var ok = [];
           for (var i = 0; i < list.length; i++) {
             var req = list[i], pre = hex2(parseInt(req.slice(0, 2), 16) + 0x40) + req.slice(2), lines;
-            try { lines = await tx.send(req, 3000); } catch (e) { if (e.message === 'abort') throw e; continue; }
+            try { lines = await tx.send(req, 1500); } catch (e) { if (e.message === 'abort') throw e; continue; }
             var m = Mode06.reassemble(lines).filter(function (x) { return x.complete && x.hex.indexOf(pre) === 0; })[0];
             if (!m) continue;
             ok.push(req);
             if (d.tcm.length >= MAXTCM) d.tcm.shift();
             d.tcm.push({ t: Date.now(), req: req, hex: m.hex, rpm: val('0C'), spd: val('0D'), clt: val('05') });
           }
-          if (first) {
+          if (first && !ok.length) d.tcmTries = (d.tcmTries || 0) + 1;
+          if (first && (ok.length || d.tcmTries >= 3)) {
             d.tcmOk = ok;
             for (var mode of ['03', '07', '0A']) { try { d.tcmDtc[mode] = (await tx.send(mode, 5000)).join(' | '); } catch (e) { d.tcmDtc[mode] = 'cavab yoxdur'; } }
           }
@@ -280,7 +284,7 @@
 
   function paint() {
     var view = document.getElementById('view'), h = (location.hash || '#dashboard').slice(1);
-    if (!view || (h !== 'dashboard' && h !== 'diag' && h !== 'transmission')) return;
+    if (!view || (h !== 'dashboard' && h !== 'diag')) return;
     var box = document.getElementById('ai-box');
     if (!box) {
       box = document.createElement('div'); box.id = 'ai-box'; box.className = 'card';
@@ -288,7 +292,7 @@
       view.insertBefore(box, view.firstChild);
       box.querySelector('#ai-save').onclick = function () { save(true); };
       box.querySelector('#ai-new').onclick = function () { save(false); begin(Date.now()); msg = 'Yeni qeyd başladı.'; paint(); };
-      box.querySelector('#ai-tcm').onchange = function (e) { tcmOn = e.target.checked; Store.set('aireport_tcm', tcmOn); if (cur && tcmOn) cur.tcmOk = null; };
+      box.querySelector('#ai-tcm').onchange = function (e) { tcmOn = e.target.checked; Store.set('aireport_tcm', tcmOn); if (cur && tcmOn) { cur.tcmOk = null; cur.tcmTries = 0; tcmAt = 0; } };
     }
     box.querySelector('#ai-tcm').checked = tcmOn;
     box.querySelector('#ai-info').textContent = cur && cur.lastData ? 'Qeyd: ' + Math.round((cur.lastData - cur.t0) / 60000) + ' dəq, ' + cur.rows.length + ' sətir' + (tcmOn ? ', karobka cavabı: ' + cur.tcm.length : '') : 'Adapter qoşulanda qeyd özü başlayır.';

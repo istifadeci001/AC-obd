@@ -287,7 +287,7 @@ window.OBD = (function () {
   }
   function stopPoll() { S.wantPoll = false; S.polling = false; emit('state'); }
   // Müvəqqəti dayandırılmış oxumanı eyni siyahı ilə davam etdirir (dəyərlər silinmir).
-  function resumePoll() { if (S.state !== 'ecu' || S.polling) return; S.polling = true; pollLoop(); emit('state'); }
+  function resumePoll() { if (S.state !== 'ecu' || S.polling) return; S.polling = true; S.wantPoll = true; pollLoop(); emit('state'); }
   function setSelected(ids) { S.selected = ids.slice(); emit('state'); }
 
   return {
