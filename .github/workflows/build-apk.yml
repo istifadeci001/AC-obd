@@ -8,12 +8,44 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      - name: Zip-i aç, faylları yerinə qoy və commit et
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          zips=( *.zip )
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "Kökdə zip yoxdur, birbaşa build edilir"
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            tmp=$(mktemp -d)
+            unzip -q "$z" -d "$tmp"
+            # package.json olan ən üst qovluq layihənin köküdür (məs. AC-obd-main/)
+            pj=$(find "$tmp" -name package.json -not -path '*/node_modules/*' -printf '%d %p\n' | sort -n | sed -n '1s/^[0-9]* //p')
+            [ -n "$pj" ] || { echo "::error::$z içində package.json tapılmadı"; exit 1; }
+            src=$(dirname "$pj")
+            # GitHub Actions tokeni workflow fayllarını dəyişə bilmir
+            rm -rf "$src/.github" "$src/.git"
+            cp -a "$src/." ./
+            rm -f -- "$z"
+            rm -rf "$tmp"
+          done
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Zip açıldı"
+          git push
 
       - uses: actions/setup-node@v4
         with:
@@ -134,6 +166,9 @@ jobs:
             git push || (git pull --rebase && git push) || echo "Açar repozitoriyaya yazıla bilmədi"
           fi
 
+      - name: Versiyanı yaz
+        run: sed -i 's/versionCode 1$/versionCode 170/; s/versionName "1.0"/versionName "1.7.0"/' android/app/build.gradle
+
       - name: Gradle gözləmə limitini artır
         run: sed -i 's/networkTimeout=.*/networkTimeout=120000/' android/gradle/wrapper/gradle-wrapper.properties
 
@@ -147,6 +182,18 @@ jobs:
             sleep 20
           done
           exit 1
+
+      - name: Release yoxlaması (imzasız AAB)
+        continue-on-error: true
+        working-directory: android
+        run: ./gradlew bundleRelease
+
+      - name: AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AC-OBD-aab-imzasiz
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
 
       - name: APK-nı hazırla
         run: cp android/app/build/outputs/apk/debug/app-debug.apk AC-OBD.apk
@@ -162,4 +209,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest AC-OBD.apk --title "AC OBD son versiya" --notes "v1.5.0${DTC_NOTE}"
+          gh release create latest AC-OBD.apk --title "AC OBD son versiya" --notes "v1.7.0${DTC_NOTE}"
