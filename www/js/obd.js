@@ -130,7 +130,7 @@ window.OBD = (function () {
   }
 
   async function connect(id, name) {
-    S.user = false; S.deviceId = id; S.deviceName = name || id;
+    gen++; S.reconnecting = false; S.user = false; S.deviceId = id; S.deviceName = name || id;
     // başqa avtomobil ola bilər: əvvəlki avtomobilin kodları və VIN qalmasın
     if (window.Session) { Session.ctx.dtc = null; Session.ctx.freeze = null; Session.ctx.vin = ''; Session.ctx.cal = ''; }
     S.error = ''; S.elmVersion = ''; S.protocol = ''; S.supported = []; S.values = {};
@@ -154,10 +154,12 @@ window.OBD = (function () {
 
   async function retryEcu() {
     try {
+      retrying = true;
       setState('probing');
       var ok = await detectEcu();
       if (ok) { defaultSelection(); setState('ecu'); } else setState('elm');
-    } catch (e) { S.error = e.message; setState('elm'); }
+    } catch (e) { S.error = e.message; if (S.state === 'probing') setState('elm'); }
+    finally { retrying = false; }
   }
 
   function defaultSelection() {
@@ -167,39 +169,38 @@ window.OBD = (function () {
   }
 
   async function disconnect() {
-    S.user = true; S.polling = false;
+    gen++; S.reconnecting = false; S.user = true; S.polling = false;
     ELM.abort('user');
     await Transport.disconnect();
     S.deviceName = ''; S.elmVersion = ''; S.protocol = ''; S.supported = []; S.error = '';
     setState('idle');
   }
 
+  // Hər yeni qoşulma/ayırma gen-i artırır: köhnə bərpa dövrü nəticəyə toxunmur.
+  var gen = 0, retrying = false;
   async function onDisconnect() {
-    if (S.user || S.state === 'idle' || S.reconnecting) return;
-    var was = S.polling;
+    if (S.user || S.reconnecting || !(S.state === 'ecu' || S.state === 'elm' || (retrying && S.state === 'probing'))) return;
+    var was = S.polling, mine = ++gen, last = '';
     S.polling = false;
     ELM.abort('disconnected');
     S.reconnecting = true;
     setState('reconnecting');
-    for (var n = 1; n <= 5; n++) {
-      await sleep(1500 * n);
-      if (S.user) break;
+    function alive() { return mine === gen && !S.user; }
+    var ok = await Transport.retryLoop({ tries: 5, sleep: sleep, alive: alive, drop: Transport.drop, attempt: async function (n) {
       try {
-        await Transport.reconnect();
-        await Transport.startNotify();
-        await ELM.send('ATZ', 4000);
-        await init();
-        var ok = await detectEcu();
-        if (ok) {
-          S.reconnecting = false;
-          setState('ecu');
-          if (was) startPoll(S.selected);
-          return;
-        }
-      } catch (e) { Log.add('ERR', 'yenidən qoşulma ' + n + ': ' + e.message); }
-    }
-    S.reconnecting = false;
-    if (!S.user) { S.error = 'Bağlantı bərpa olunmadı'; setState('error'); }
+        last = '';
+        await Transport.reconnect(); if (!alive()) return false;
+        await Transport.startNotify(); if (!alive()) return false;
+        await ELM.send('ATZ', 4000); await init(); if (!alive()) return false;
+        last = 'elm';
+        return await detectEcu();
+      } catch (e) { Log.add('ERR', 'yenidən qoşulma ' + n + ': ' + e.message); return false; }
+    } });
+    if (!alive()) return;
+    if (ok) { S.reconnecting = false; S.error = ''; setState('ecu'); if (was) startPoll(S.selected); return; }
+    if (last === 'elm') { S.reconnecting = false; S.error = 'Adapter qoşuldu, ECU cavab vermir (alışqanı yoxlayın)'; setState('elm'); return; }
+    await Transport.drop();
+    S.reconnecting = false; S.error = 'Bağlantı bərpa olunmadı'; setState('error');
   }
 
   async function readOne(id) {

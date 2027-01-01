@@ -59,6 +59,22 @@ window.Transport = (function () {
     }, { timeout: 10000 });
     await B().getServices(st.id);
   }
+  // Cihaz ID-sini saxlayaraq yarımçıq əlaqəni bağlayır.
+  async function drop() {
+    try { if (st.id && B()) await B().disconnect(st.id); } catch (e) {}
+  }
+  async function retryLoop(o) {
+    for (var n = 1; n <= o.tries; n++) {
+      await o.sleep(1500 * n);
+      if (!o.alive()) return false;
+      if (n > 1) await o.drop();
+      if (!o.alive()) return false;
+      var ok = await o.attempt(n);
+      if (!o.alive()) { await o.drop(); return false; }
+      if (ok) return true;
+    }
+    return false;
+  }
   function bind(wSvc, w, nSvc, n, wnr) {
     st.wSvc = wSvc; st.w = w; st.nSvc = nSvc; st.n = n; st.wnr = !!wnr;
   }
@@ -87,5 +103,5 @@ window.Transport = (function () {
       st.id = null; st.wSvc = st.w = st.nSvc = st.n = null; st.wnr = false;
     }
   }
-  return { scan: scan, connect: connect, reconnect: reconnect, bind: bind, startNotify: startNotify, stopNotify: stopNotify, write: write, disconnect: disconnect };
+  return { scan: scan, connect: connect, reconnect: reconnect, drop: drop, retryLoop: retryLoop, bind: bind, startNotify: startNotify, stopNotify: stopNotify, write: write, disconnect: disconnect };
 })();

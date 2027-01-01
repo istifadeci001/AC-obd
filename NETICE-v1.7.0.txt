@@ -1,32 +1,25 @@
 AC-OBD v1.7.0 — YOXLAMA SİYAHISI
 
-ƏLAVƏ EDİLDİ
-[✓] "Maşını yoxla" düyməsi (Diaqnostika bölməsi): DTC 03/07/0A, monitorlar, MIL, Freeze Frame, 8 sensor ölçməsi
-[✓] Xətaların əlaqələndirilməsi, sensor sübutu, ciddilik, səbəblər, növbəti addım (Azərbaycan dilində)
+HAZIR
+[✓] "Maşını yoxla" düyməsi (DTC 03/07/0A, monitorlar, MIL, Freeze Frame, sensor ölçməsi)
+[✓] Xətaların əlaqələndirilməsi, sensor sübutu, ciddilik, səbəblər, növbəti addım
 [✓] Yoxlanılmayan sistemlərin açıq göstərilməsi
-[✓] TXT və JSON saxlama; nəticə ümumi hesabata da düşür
-[✓] Diaqnostika tarixçəsi və əvvəlki yoxlama ilə yeni kod müqayisəsi
-[✓] Servis xatırlatmaları (tarixə görə)
-[✓] Analiz mühərrikinin öz-yoxlaması (4 test)
-[✓] Versiya 1.7.0, GitHub Actions-da versionCode və imzasız AAB addımı
-[✓] Üç proqramın ilkin müqayisəsi (MUQAYISE-v1.7.0.txt)
+[✓] TXT və JSON saxlama
+[✓] Diaqnostika tarixçəsi və yeni kod müqayisəsi
+[✓] Tarixə və km-ə görə servis xatırlatmaları
+[✓] ECU-ların ayrıca skan siyahısı (standart OBD-yə cavab verənlər)
+[✓] Avtomatik diaqnostika qrafikləri (kod və Node testi)
+[✓] APK build (ilk build keçib; bu son dəyişikliklərlə hələ yoxlanmayıb)
+[✓] Səfər statistikası (kod və Node testi)
+[✓] Bluetooth yenidən qoşulmanın kod auditi və düzəlişləri (real adapterdə sınanmayıb)
+[✓] Mode 06 və O2 modulunun "Maşını yoxla" nəticəsinə qoşulması (kod və Node testi)
+[✓] PDF ixracı (kod və test; telefonda sınanmayıb)
+[✓] Servis bildirişləri (kod və test; APK build və telefonda yoxlanmayıb)
+[✓] Self-Test: yeni funksiyalar və əsas modulların yüklənməsi (hər modulun tam funksional testi deyil)
 
-SƏHV DÜZƏLİŞİ
-- Bu versiyada mövcud kodda səhv düzəlişi edilməyib (mövcud testlərin hamısı keçirdi). package.json versiyası (1.5.0) 1.7.0 ilə uyğunlaşdırıldı.
-
-YOXLANDI
-[✓] Bütün Node testləri və yeni autodiag testi (saxta adapterlə)
-[✓] Bir fayllı paket quruldu
-
-EDİLMƏYİB
-[ ] APK/AAB build (burada Android SDK və internet yoxdur; GitHub Actions-da yoxlanmalıdır)
-[ ] Yeni ekranın telefonda/brauzerdə vizual testi
+EDİLMƏYİB VƏ YA YARIMÇIQ
+[ ] AAB build yoxlaması
+[ ] Yeni ekranın telefonda vizual testi
 [ ] Real adapter və avtomobil testi
 [ ] ABS/SRS/BCM/EPS/TPMS/HVAC/ESP diaqnostikası (istehsalçı protokolu lazımdır)
-[ ] ECU-ların ayrıca skan siyahısı
-[ ] Mode 06 və O2 testlərinin avtomatik diaqnostikaya qoşulması
-[ ] PDF ixracı
-[ ] Avtomatik diaqnostika qrafikləri, səfər statistikası, km-ə görə servis xatırlatması, bildiriş
-[ ] Bluetooth avtomatik yenidən qoşulmanın ayrıca auditi
-[ ] Self-Test-in bütün modullara genişləndirilməsi (yeni test yalnız analiz mühərrikinindir)
-[ ] Car Scanner və MotorData-nın işlək halda müqayisəsi
+[ ] Car Scanner və MotorData ilə müqayisə
