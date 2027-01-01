@@ -258,8 +258,8 @@ window.DtcStatus = (function () {
 // Real ECU məlumatını hadisə kimi yazır (zaman damğası ilə), fazalara bölür, AI-yə yapışdırmaq üçün mətn hazırlayır.
 window.AutoLog = (function () {
   'use strict';
-  var FAST = ['0C', '0D', '05', '04', '11', '06', '07', '15', '34', '14', '24', '25', '0E', '0B', '10'];
-  var MIDT = ['0F', '42', '1F', '33', '5C', '44', '3C', '3E', '03', '2F', '43', '46', '5E'];
+  var FAST = ['0C', '0D', '05', '04', '11', '06', '07', '15', '34', '14', '24', '25', '0E', '0B', '10', '43', '03'];
+  var MIDT = ['0F', '42', '1F', '33', '5C', '44', '3C', '3E', '2F', '46', '5E'];
   var STALE_MS = 8000, MAXEV = 120000, KEY = 'autolog_last', DTC_EVERY = 300000, ROT = 4;
   var cur = null, tick = 0, subs = [], ext = null, inner = false, autoOn = true;
   try { if (window.Store) autoOn = Store.get('autolog_auto', true) !== false; } catch (e) {}
@@ -570,7 +570,7 @@ window.AutoLog = (function () {
     return { dur: dur, secs: secs, step: step, rows: rows, phases: merged, series: series, cols: cols, dist: dist, dtMed: dtMed };
   }
 
-  var EVN = { IDLE: 'boş gediş', DRIVE: 'hərəkət', RUNNOSPD: 'sürət məlum deyil', WARMUP: 'isinmə' };
+  var EVN = { IDLE: 'boş gediş', DRIVE: 'hərəkət', RUNNOSPD: 'sürət məlum deyil', WARMUP: 'isinmə', STATIONARY_REV: 'dayanmış halda yüksək dövr' };
   function keyEvents(s, an) {
     var ev = [], seen = {}, i, t;
     function add(ms, txt) { ev.push({ ms: ms, s: txt }); }

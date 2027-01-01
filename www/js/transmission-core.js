@@ -42,7 +42,14 @@
     }
     return out;
   }
-  var api = { parseFrames: parseFrames, supportedPids: supportedPids, decodeGearA4: decodeGearA4, decodeDtcBytes: decodeDtcBytes };
+  // CAN-da 43 cavabının ilk baytı kod SAYIdır, kod deyil. Natamam (çox çərçivəli) cavab: null.
+  function decodeDtcReply(bytes) {
+    if (!bytes || !bytes.length) return null;
+    var n = bytes[0];
+    if (bytes.length < 1 + n * 2) return null;
+    return decodeDtcBytes(bytes.slice(1, 1 + n * 2));
+  }
+  var api = { decodeDtcReply: decodeDtcReply, parseFrames: parseFrames, supportedPids: supportedPids, decodeGearA4: decodeGearA4, decodeDtcBytes: decodeDtcBytes };
   root.TransmissionCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -13,5 +13,9 @@ assert.deepStrictEqual(T.supportedPids([0x80, 0, 0, 0]), [1]);
 assert.deepStrictEqual(T.supportedPids([0x80, 0, 0, 0], 0xA0), [0xA1]);
 assert.deepStrictEqual(T.decodeGearA4([0xC0, 0x03, 0x03, 0xE8]), { gearSupported: true, gear: 3, ratioSupported: true, ratio: 1 });
 assert.deepStrictEqual(T.decodeDtcBytes([0x01, 0x71, 0x00, 0x00]), ['P0171']);
+function tcmDtc(line) { return T.decodeDtcReply(T.parseFrames([line], '43', '')[0].data); }
+assert.deepStrictEqual(tcmDtc('7E9 04 43 01 04 20'), ['P0420'], 'CAN count byte is not a code');
+assert.deepStrictEqual(tcmDtc('7E9 02 43 00'), []);
+assert.strictEqual(tcmDtc('7E9 10 08 43 03 07 00 07 41'), null);
 assert.deepStrictEqual(T.parseFrames(['NO DATA'], '41', '01'), []);
-console.log('Transmission tests: 9 checks passed');
+console.log('Transmission tests: 12 checks passed');

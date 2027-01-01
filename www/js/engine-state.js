@@ -30,7 +30,8 @@ window.EngineState = (function () {
     if (rpm <= T.CRANK_MAX) return 'CRANKING';
     if (spd === null) return 'RUNNING';
     if (spd > 0) return 'DRIVING';
-    if (rpm >= 1200) return 'STATIONARY_REV';
+    // soyuq mühərrikin adi yüksək boş gedişi (2000-dən aşağı) "qaz verilir" sayılmır
+    if (rpm >= 2000 || (rpm >= 1200 && (clt === null || clt >= T.WARM_BELOW))) return 'STATIONARY_REV';
     return (clt !== null && clt < T.WARM_BELOW) ? 'WARMUP' : 'IDLE';
   }
 

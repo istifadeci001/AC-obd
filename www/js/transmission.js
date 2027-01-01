@@ -86,7 +86,7 @@
             }
             try {
               var dl = await tx.send('03', 4000), df = core.parseFrames(dl, '43', '');
-              if (df.length) rec.dtcs = core.decodeDtcBytes(df[0].data);
+              if (df.length) rec.dtcs = core.decodeDtcReply(df[0].data);
             } catch (e) { Log.add('TCM', 'DTC: ' + e.message); }
             out.responders.push(rec);
           }

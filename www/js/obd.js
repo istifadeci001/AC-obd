@@ -155,12 +155,20 @@ window.OBD = (function () {
   async function retryEcu() {
     try {
       retrying = true;
+      var lost = false;
       setState('probing');
       var ok = await detectEcu();
       if (ok) { defaultSelection(); setState('ecu'); } else setState('elm');
-    } catch (e) { S.error = e.message; if (S.state === 'probing') setState('elm'); }
+    } catch (e) { lost = /BLE|disconnect|writ/i.test(e.message); S.error = e.message; if (S.state === 'probing') setState('elm'); }
     finally { retrying = false; }
+    // BLE kanalı itibsə adapterə yenidən tam qoşulur
+    if (lost && S.deviceId) return connect(S.deviceId, S.deviceName);
   }
+
+  // Zəngdən və ya arxa plandan qayıdanda itmiş əlaqə özü bərpa olunur.
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !S.user && S.wantPoll && S.deviceId && (S.state === 'error' || (S.state === 'elm' && !S.polling))) connect(S.deviceId, S.deviceName);
+  });
 
   function defaultSelection() {
     var pref = ['0C', '0D', '05', '04', '11', '0F', '10', '0B', '06', '07'];
@@ -169,7 +177,7 @@ window.OBD = (function () {
   }
 
   async function disconnect() {
-    gen++; S.reconnecting = false; S.user = true; S.polling = false;
+    gen++; S.reconnecting = false; S.user = true; S.polling = false; S.wantPoll = false;
     ELM.abort('user');
     await Transport.disconnect();
     S.deviceName = ''; S.elmVersion = ''; S.protocol = ''; S.supported = []; S.error = '';
@@ -180,7 +188,7 @@ window.OBD = (function () {
   var gen = 0, retrying = false;
   async function onDisconnect() {
     if (S.user || S.reconnecting || !(S.state === 'ecu' || S.state === 'elm' || (retrying && S.state === 'probing'))) return;
-    var was = S.polling, mine = ++gen, last = '';
+    var was = S.wantPoll, mine = ++gen, last = '';
     S.polling = false;
     ELM.abort('disconnected');
     S.reconnecting = true;
@@ -254,6 +262,7 @@ window.OBD = (function () {
           Log.add('ERR', 'ardıcıl 8 cavabsız sorğu, oxuma dayandı');
           S.polling = false; S.error = 'Adapter cavab vermir';
           setState('elm');
+          recover();
           break;
         }
       }
@@ -262,15 +271,21 @@ window.OBD = (function () {
     emit('state');
   }
 
+  // Ardıcıl cavabsızlıqdan sonra BLE əlaqəsini tam yeniləyir (əvvəl oxuma dayanıb qalırdı).
+  function recover() {
+    if (S.user) return;
+    setTimeout(function () { Transport.drop().then(onDisconnect, onDisconnect); }, 0);
+  }
   function startPoll(ids) {
     if (S.state !== 'ecu') return;
     S.selected = ids.slice();
+    S.wantPoll = true;
     S.values = {};
     S.polling = true; S.rate = 0;
     pollLoop();
     emit('state');
   }
-  function stopPoll() { S.polling = false; emit('state'); }
+  function stopPoll() { S.wantPoll = false; S.polling = false; emit('state'); }
   // Müvəqqəti dayandırılmış oxumanı eyni siyahı ilə davam etdirir (dəyərlər silinmir).
   function resumePoll() { if (S.state !== 'ecu' || S.polling) return; S.polling = true; pollLoop(); emit('state'); }
   function setSelected(ids) { S.selected = ids.slice(); emit('state'); }
@@ -366,7 +381,7 @@ window.OBD = (function () {
   // Yalnız təsdiqlənmiş istehsalçı/standart xəritələr bura əlavə edilir: açar "MID:TID:UASID".
   // Dəyər: { name, failIfOut: true }. Boş olduqda heç bir test PASS/FAIL sayılmır (UNKNOWN qalır).
   var MAP = {};
-  var MID_NAME = { 0x01: 'O2 sensor monitoru B1S1', 0x02: 'O2 sensor monitoru B1S2', 0x21: 'Katalizator monitoru B1' };
+  var MID_NAME = { 0x01: 'O2 sensor monitoru B1S1', 0x02: 'O2 sensor monitoru B1S2', 0x21: 'Katalizator monitoru B1', 0x35: 'VVT monitoru B1', 0x39: 'EVAP qapaq monitoru', 0x3A: 'EVAP 2,3 mm sızma', 0x3B: 'EVAP 1,0 mm sızma', 0x3C: 'EVAP 0,5 mm sızma', 0x3D: 'EVAP təmizləmə axını', 0x41: 'O2 qızdırıcı B1S1', 0x42: 'O2 qızdırıcı B1S2', 0xA1: 'Misfire ümumi', 0xA2: 'Misfire silindr 1', 0xA3: 'Misfire silindr 2', 0xA4: 'Misfire silindr 3', 0xA5: 'Misfire silindr 4' };
 
   function decode(mid, d, trimmed, m, k) {
     var tid = d[0], ua = d[1], reserved = (ua === 0x80 || ua === 0xFF), sg = ua > 0x80 && ua < 0xFF; // J1979: 01–7F işarəsiz, 81–FE işarəli, 80/FF rezerv

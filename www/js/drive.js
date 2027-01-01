@@ -13,7 +13,7 @@
     s.n++; s.sum += v; s.sq += v * v; s.min = Math.min(s.min, v); s.max = Math.max(s.max, v);
   }
   // v: {pid: dəyər}. Sərfiyyat: PID 5E, yoxdursa MAF-dan (benzin, λ=1 fərziyyəsi).
-  function add(d, v, ms) {
+  function add(d, v, ms, isNew) {
     var n = function (id) { return v[id] === undefined ? null : v[id]; };
     var key = classify(n('05'), n('0C'), n('0D')), dt = d.last === null ? 0 : (ms - d.last) / 1000;
     d.last = ms;
@@ -23,13 +23,15 @@
     var km = n('0D') * dt / 3600, lh = null;
     if (n('5E') !== null) { lh = n('5E'); d.src = 'PID 5E (ECU)'; }
     else if (n('10') !== null) { lh = n('10') * 3600 / (14.7 * 745); d.src = 'MAF-dan təxmini hesab (benzin üçün)'; }
+    else if (window.AIReport) { var r = AIReport.fuelRate(v, window.Fuel && Fuel.cfg ? Fuel.cfg().vd : 1.8); if (r) { lh = r.v; d.src = 'TƏXMİNİ: ' + r.src; } }
     c.sec += dt; c.km += km; d.run += dt;
     if (lh !== null) { c.L += lh * dt / 3600; c.fsec += dt; c.fkm += km; }
     d.maxCool = Math.max(d.maxCool === null ? -99 : d.maxCool, n('05'));
-    Object.keys(v).forEach(function (id) { if (isFinite(v[id])) stat(c.pid, id, v[id]); });
+    // hər ölçmə yalnız bir dəfə sayılır
+    Object.keys(v).forEach(function (id) { if (isFinite(v[id]) && (!isNew || isNew[id])) stat(c.pid, id, v[id]); });
     if (ms - d.rowT >= 10000 && d.rows.length < 1080) {
       d.rowT = ms;
-      d.rows.push([Math.round((ms - d.t0) / 1000), key].concat(['05', '0C', '0D', '04', '11', '06', '07', '10', '14', '15', '42'].map(function (id) { return n(id) === null ? '' : +n(id).toFixed(2); })).join(';'));
+      d.rows.push([Math.round((ms - d.t0) / 1000), key].concat(['05', '0C', '0D', '04', '11', '06', '07', '10', n('14') === null ? '34' : '14', '15', '42'].map(function (id) { return n(id) === null ? '' : +n(id).toFixed(2); })).join(';'));
     }
     return key;
   }
@@ -78,7 +80,16 @@
   if (typeof document === 'undefined' || !window.OBD || !OBD.on) return;
 
   var cur = null, file = '', shown = 0, saved = 0, note = '';
+  // Yenidən qoşulanda Session təmizlənir: son oxunan VIN/kodlar qeydin özündə saxlanır.
   function info() {
+    var i = liveInfo();
+    if (!cur) return i;
+    cur.info = cur.info || { vin: '', codes: [] };
+    if (i.vin) cur.info.vin = i.vin;
+    if (i.codes.length) cur.info.codes = i.codes;
+    return cur.info;
+  }
+  function liveInfo() {
     var c = (window.Session && Session.ctx) || {}, codes = [];
     ['stored', 'pending', 'permanent'].forEach(function (k) { ((c.dtc && c.dtc[k] && c.dtc[k].codes) || []).forEach(function (x) { if (codes.indexOf(x) < 0) codes.push(x); }); });
     return { vin: c.vin, codes: codes };
@@ -112,11 +123,14 @@
       if (OBD.state === 'idle' || OBD.state === 'error') save();
       return;
     }
-    var now = Date.now(), v = {};
+    var now = Date.now(), v = {}, isNew = {};
     if (OBD.S.sim) return;
     Object.keys(OBD.values).forEach(function (id) { var r = OBD.values[id]; if (id !== 'RV' && r && r.t && !r.nodata && now - r.t < 8000 && isFinite(r.v)) v[id] = r.v; });
     if (!cur) { cur = create(now); file = 'ACOBD-surus-' + now + '.txt'; saved = now; }
-    cur.key = add(cur, v, now);
+    cur.seen = cur.seen || {};
+    Object.keys(v).forEach(function (id) { var t = OBD.values[id].t; if (cur.seen[id] !== t) { cur.seen[id] = t; isNew[id] = true; } });
+    cur.key = add(cur, v, now, isNew);
+    info();
     if (now - saved > 30000) { saved = now; save(); }
     if (now - shown > 2000) { shown = now; paint(); if (navigator.wakeLock && !cur.lock) cur.lock = navigator.wakeLock.request('screen').catch(function () {}); }
   });
