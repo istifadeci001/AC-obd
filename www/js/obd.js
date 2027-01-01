@@ -271,6 +271,8 @@ window.OBD = (function () {
     emit('state');
   }
   function stopPoll() { S.polling = false; emit('state'); }
+  // Müvəqqəti dayandırılmış oxumanı eyni siyahı ilə davam etdirir (dəyərlər silinmir).
+  function resumePoll() { if (S.state !== 'ecu' || S.polling) return; S.polling = true; pollLoop(); emit('state'); }
   function setSelected(ids) { S.selected = ids.slice(); emit('state'); }
 
   return {
@@ -284,7 +286,7 @@ window.OBD = (function () {
     on: function (f) { subs.push(f); },
     scan: Transport.scan,
     connect: connect, disconnect: disconnect, retryEcu: retryEcu,
-    startPoll: startPoll, stopPoll: stopPoll, setSelected: setSelected
+    startPoll: startPoll, stopPoll: stopPoll, resumePoll: resumePoll, setSelected: setSelected
   };
 })();
 

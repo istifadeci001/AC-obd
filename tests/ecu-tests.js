@@ -1,0 +1,26 @@
+const fs = require('fs'), vm = require('vm'), assert = require('assert'), path = require('path');
+const read = f => fs.readFileSync(path.join(__dirname, '../www/js', f), 'utf8');
+const sent = []; let v = [12.5, 9.1, 14.2];
+const send = async c => { sent.push(c); if (c === 'ATRV') return [(v.length > 1 ? v.shift() : v[0]) + 'V']; return c === '03' ? ['43 01 07 00'] : c === '07' ? ['47 00'] : ['NO DATA']; };
+const ctx = { setTimeout, ELM: { send, exclusive: f => f({ send }) }, OBD: { state: 'ecu', polling: false, S: {}, stopPoll() {}, resumePoll() {} } };
+ctx.window = ctx; vm.createContext(ctx);
+const obd = read('obd.js'), a = obd.indexOf("(function () {\n  'use strict';\n  var RAW"), b = obd.indexOf('// ---- PID status');
+vm.runInContext('var Log={add(){}};' + obd.slice(a, b).replace('window.OBD)', 'false)').replace('window.ELM && !ELM.rawWrapped', 'false'), ctx);
+vm.runInContext(read('ecu-extra.js'), ctx);
+const E = ctx.EcuExtra, j = x => JSON.parse(JSON.stringify(x));
+(async () => {
+  assert.deepStrictEqual(j(E.parseCodes(['43 01 07 00'], '03')), ['P0700']);
+  assert.deepStrictEqual(j(E.parseCodes(['008', '0: 43 03 01 71 03 01', '1: 04 20 00 00 00 00 00'], '03')), ['P0171', 'P0301', 'P0420']);
+  assert.strictEqual(E.parseCodes(['NO DATA'], '03'), null);
+  const r = j(await E.readEcus(['7E9', '10']));
+  assert.deepStrictEqual(r, [{ addr: '7E9', '03': ['P0700'], '07': [], '0A': null }]);
+  assert(sent.includes('ATSH7E1') && sent.includes('ATCRA7E9') && sent.slice(-2).join() === 'ATSH7DF,ATAR');
+  assert.deepStrictEqual(j(E.misfire([{ mid: 0xA2, tests: [{ tid: 0x0B, v: 3 }, { tid: 0x0C, v: 5 }] }])), [{ cyl: 1, avg: 3, now: 5 }]);
+  assert.strictEqual(E.group('C1234').system, 'Şassi');
+  const bat = await E.batteryTest(() => {}, 1);
+  assert(/12\.5.*normal/.test(bat[0]) && /9\.1.*aşağıdır/.test(bat[1]) && /şarj normaldır/.test(bat[2]));
+  assert(/vakuum/.test(E.trimVerdict(18, 2)) && /nasosu/.test(E.trimVerdict(1, 15)) && /Zəngin/.test(E.trimVerdict(-15, -12)) && /normaldır/.test(E.trimVerdict(3, -4)));
+  ctx.PIDS = { '05': { dec: () => ({ v: 60 }) } }; ctx.OBD.readAll = async () => [{ b: [1] }];
+  await assert.rejects(E.trimTest(() => {}, 1), /isti deyil/);
+  console.log('ECU/battery tests: passed');
+})().catch(e => { console.error(e); process.exit(1); });

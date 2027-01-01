@@ -1,0 +1,96 @@
+AC-OBD v1.11.0 — TAPŞIRIQ SİYAHISI
+[✓] = edilib (kompüter testi; telefonda və real maşında sınanmayıb)
+[ ] = edilməyib və ya yarımçıq
+
+v1.11.0-DA ƏLAVƏ EDİLDİ
+[✓] Sonuncu adapterə avtomatik qoşulma (ilk dəfə əl ilə qoşulun)
+[✓] Soyuq/isti və boş gediş/şəhər/yol/trass vəziyyətinin avtomatik tanınması
+[✓] Kateqoriya üzrə sensor statistikası və 10 saniyəlik qeydlər (ən çox 3 saat)
+[✓] Sərfiyyat (PID 5E və ya MAF) və çox yanacaq səbəbi şübhələri
+[✓] Avto TXT saxlama, "TXT yüklə" düyməsi, süni intellekt üçün tapşırıq mətni
+[ ] Ekran sönülü və ya tətbiq arxa planda ikən qeyd
+
+v1.10.0-DA ƏLAVƏ EDİLDİ
+[✓] İki rejimli fuel trim testi (boş gediş və 2500 dövr), qapalı dövrə yoxlaması
+[✓] Açıq imza açarı layihədən çıxarıldı, açar yalnız GitHub Secrets-dən götürülür
+
+v1.9.0-DA ƏLAVƏ EDİLDİ
+[✓] Cavab verən hər mühərrik/qutu ECU-sundan 03/07/0A kodları (CAN 11-bit)
+[✓] Silindr üzrə misfire sayğacı (Mode 06, ECU dəstəkləyirsə)
+[✓] Akkumulyator, start və şarj testi (təxmini)
+[✓] Bütün P/C/B/U kodları üçün qrup üzrə sistem və səbəb
+
+v1.8.0-DA DÜZƏLDİLƏN XƏTALAR (v1.7.0-da ✓ idi, amma problem var idi)
+[✓] "Maşını yoxla" canlı oxuma açıq olanda xəta ilə yarımçıq qalırdı
+[✓] Avto-jurnal yoxlama zamanı sorğunu yenidən başlada bilirdi
+[✓] ABS oxunuşundan sonra canlı dəyərlər silinirdi, avto-jurnal idarəni buraxa bilirdi
+[✓] "Yeni kod" müqayisəsi başqa avtomobilin yoxlaması ilə aparıla bilirdi
+
+1. MÖVCUD SİSTEM
+[✓] Mövcud modullar, DTC/PID bazaları və testlər saxlanıb (testlər keçir)
+
+2. AVTOMATİK DİAQNOSTİKA
+[✓] Dəstəklənən PID-lərin dinamik ölçülməsi
+[ ] Bütün sensorların normal/anormal qiymətləndirilməsi
+    YARIMÇIQ: temperatur, fuel trim, boş gediş, gərginlik, katalizator temperaturu əlavə edildi.
+    Qalan sensorların norması marka/modeldən asılıdır, "qiymətləndirilmədi" yazılır.
+[✓] DTC, Freeze Frame, Mode 06 və canlı məlumatın birlikdə təhlili (mövcud qaydalar üzrə)
+[✓] Ehtimal səviyyəsinə görə sıralama və sübutlar
+[✓] Yoxlanılmayan sistemlərin göstərilməsi
+
+3. ENHANCED DIAGNOSTICS (istehsalçı protokolu və real cavab nümunələri lazımdır)
+[ ] Marka/model/il üzrə modul sistemi
+[ ] ECM, TCM, SRS, BCM, EPS, TPMS, HVAC, ESP sorğuları
+
+4. ABS VƏ TCM
+[✓] Kia ABS sorğusu (yalnız oxuma)
+[✓] Cavabsızlığın nasazlıqdan ayrılması (ABS)
+[ ] TCM
+    YARIMÇIQ: standart OBD kodları oxunur (✓); istehsalçıya məxsus TCM kodları yox
+[✓] Vahid ECU cavab sistemi: standart kod xidmətləri (03/07/0A) — YENİ
+
+5. BLUETOOTH VƏ ADAPTER
+[✓] Yenidən qoşulma düzəlişləri
+[ ] Bluetooth Classic (ayrıca native plugin və telefonda sınaq lazımdır)
+[✓] Adapter çipi və versiyasının aşkarlanması (ATI, AT@1, STI) — YENİ
+[ ] Adapterin bütün real imkanlarının sınanması
+[ ] Transport arxitekturasının genişləndirilməsi
+
+6. NASAZLIQ TƏHLİLİ
+[✓] Səbəblər, ciddilik, tövsiyə, təsdiq edən və ziddiyyətli sübutlar
+[ ] Bütün kodlar üçün ayrıca qayda və əlaqəli sensorlar
+    YARIMÇIQ: 13 kod ailəsi + bütün kodlar üçün qrup qaydası (✓); hər koda ayrıca qayda yoxdur
+
+7. ƏLAVƏ ALƏTLƏR
+[✓] Səfər statistikası
+[✓] O2/katalizator nəticəsinin hesabata qoşulması
+[ ] Misfire, Fuel Trim, akkumulyator, yanacaq, transmissiya modullarının genişləndirilməsi
+    YARIMÇIQ: misfire (✓), akkumulyator (✓), fuel trim/yanacaq (✓); transmissiya genişləndirilməyib
+[✓] Uzunmüddətli sensor tarixçəsi (eyni VIN, son 5 yoxlama, 5 əsas sensor) — YENİ
+
+8. HESABAT
+[✓] TXT
+[✓] PDF və JSON (telefonda sınanmayıb)
+
+9. SELF-TEST
+[✓] Modullar, bazalar, formullar, hesabat, saxlanma, bərpa dövrü, xəta emalı, yeni qaydalar
+[✓] Avtomobilsiz və real statusların ayrılması
+[ ] Bluetooth radiosunun və transportun real sınağı
+
+10. TƏHLÜKƏSİZLİK
+[✓] Yeni sorğular yalnız oxuyur, ABS sorğusu yalnız Kia VIN-inə gedir
+[ ] Bütün layihənin təhlükəsizlik auditi
+
+11. BUILD
+[✓] Kompüter testləri
+[ ] Son versiyanın APK/AAB build-i
+[✓] AAB-də "continue-on-error" silindi, AAB APK-dan sonra qurulur — YENİ (GitHub-da sınanmayıb)
+[✓] İmza konfiqurasiyasının təhlükəsizləşdirilməsi (GitHub-da sınanmayıb)
+    SİZ ETMƏLİSİNİZ: Secret əlavə edin və repodan branding/debug.keystore faylını silin.
+
+12. TƏHVİL
+[✓] Bütöv mənbə kodu ZIP
+[ ] APK və AAB faylları (burada build mümkün deyil)
+
+VACİB: köhnə workflow ZIP-dəki .github qovluğunu atır.
+GitHub-da .github/workflows/build-apk.yml faylını əl ilə yenisi ilə əvəz edin.

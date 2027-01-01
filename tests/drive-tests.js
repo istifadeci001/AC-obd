@@ -1,0 +1,14 @@
+const fs = require('fs'), vm = require('vm'), assert = require('assert'), path = require('path');
+const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../www/js/drive.js'), 'utf8'), ctx);
+const D = ctx.Drive;
+assert.strictEqual(D.classify(40, 900, 0), 'cold:idle');
+assert.strictEqual(D.classify(90, 2000, 60), 'warm:city');
+assert.strictEqual(D.classify(90, 2500, 100), 'warm:high');
+assert.strictEqual(D.classify(90, 0, 0), null);
+const d = D.create(0);
+for (let s = 0; s <= 100; s++) D.add(d, { '05': 90, '0C': 2500, '0D': 100, '06': 8, '07': 6, '10': 20 }, s * 1000);
+const t = D.text(d, { vin: 'KNA12345678901234', codes: ['P0420'] });
+assert(/Trass/.test(t) && /L\/100 km/.test(t) && /kasıb/.test(t) && /P0420/.test(t) && !t.includes('KNA12345678901234'));
+assert.strictEqual(d.rows.length, 10);
+console.log('Drive tests: passed');

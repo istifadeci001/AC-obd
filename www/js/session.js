@@ -316,7 +316,7 @@ window.AutoLog = (function () {
 
   function sched() {
     var s = cur; if (!s || !s.on || !window.OBD) return;
-    var S = OBD.S; if (S.state !== 'ecu' || S.sim) return;
+    var S = OBD.S; if (S.state !== 'ecu' || S.sim || S.hold) return;
     var sup = S.supported;
     if (!s.rot) {
       var fast = pick(FAST, sup), mid = pick(MIDT, sup);
