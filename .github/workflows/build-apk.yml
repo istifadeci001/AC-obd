@@ -149,25 +149,25 @@ jobs:
       - name: Faylları sinxronlaşdır
         run: npx cap sync android
 
+      # İmza açarı yalnız repo Secrets-dən götürülür: ANDROID_DEBUG_KEYSTORE_B64
       - name: Sabit imza açarı
-        continue-on-error: true
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
+          set -euo pipefail
           mkdir -p ~/.android
-          if [ -f branding/debug.keystore ]; then
-            cp branding/debug.keystore ~/.android/debug.keystore
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
           else
-            mkdir -p branding
-            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            cp ~/.android/debug.keystore branding/debug.keystore
-            git config user.name "github-actions"
-            git config user.email "actions@github.com"
-            git add branding/debug.keystore
-            git commit -m "Sabit imza acari"
-            git push || (git pull --rebase && git push) || echo "Açar repozitoriyaya yazıla bilmədi"
+            echo "::warning::Secret yoxdur: müvəqqəti açarla imzalanır, köhnə APK-nın üzərinə yenilənməyəcək"
           fi
 
       - name: Versiyanı yaz
-        run: sed -i 's/versionCode 1$/versionCode 170/; s/versionName "1.0"/versionName "1.7.0"/' android/app/build.gradle
+        run: |
+          V=$(node -p "require('./package.json').version")
+          C=$(node -p "const [a,b]=require('./package.json').version.split('.');a*1000+b*10")
+          sed -i "s/versionCode 1$/versionCode $C/; s/versionName \"1.0\"/versionName \"$V\"/" android/app/build.gradle
+          echo "APP_V=$V" >> $GITHUB_ENV
 
       - name: Gradle gözləmə limitini artır
         run: sed -i 's/networkTimeout=.*/networkTimeout=120000/' android/gradle/wrapper/gradle-wrapper.properties
@@ -183,18 +183,6 @@ jobs:
           done
           exit 1
 
-      - name: Release yoxlaması (imzasız AAB)
-        continue-on-error: true
-        working-directory: android
-        run: ./gradlew bundleRelease
-
-      - name: AAB artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AC-OBD-aab-imzasiz
-          path: android/app/build/outputs/bundle/release/*.aab
-          if-no-files-found: warn
-
       - name: APK-nı hazırla
         run: cp android/app/build/outputs/apk/debug/app-debug.apk AC-OBD.apk
 
@@ -209,4 +197,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest AC-OBD.apk --title "AC OBD son versiya" --notes "v1.7.0${DTC_NOTE}"
+          gh release create latest AC-OBD.apk --title "AC OBD son versiya" --notes "v${APP_V}${DTC_NOTE}"
+
+      # AAB APK dərc edildikdən sonra qurulur: xəta gizlədilmir, amma APK-nı da bloklamır.
+      - name: Release yoxlaması (imzasız AAB)
+        working-directory: android
+        run: ./gradlew bundleRelease
+
+      - name: AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AC-OBD-aab-imzasiz
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
