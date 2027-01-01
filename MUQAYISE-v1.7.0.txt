@@ -1,0 +1,24 @@
+MÜQAYİSƏ (v1.7.0)
+Metod: AC-OBD — mənbə kodu və avtomatik testlər. Car Scanner və MotorData — yalnız APK-nın statik yoxlanması (işə salınmayıb).
+T=Tam işləyir, Q=Qismən, ?=Mövcuddur/təsdiqlənməyib, Y=Mövcud deyil və ya sübut tapılmadı, A=Avadanlıq/istehsalçı dəstəyi tələb edir
+AC-OBD-də "?" = kod var, real avtomobildə yoxlanmayıb.
+
+Funksiya | AC-OBD | Car Scanner | MotorData
+Live Data | ? | ? | ?
+DTC oxuma | ? | ? | ? (getDtc mətni)
+DTC silmə | ? | ? | ? (clearDtc mətni)
+Freeze Frame | ? | ? | ? (freezeFrame mətni)
+Custom PID | ? | ? | Y
+Sensor qrafikləri | ? | ? | ? (chart mətni)
+Enhanced Diagnostics | Y/A | ? (cs_profiles.dat) | ?
+ECU Scanner | Y (yalnız cavab sayı) | ? | ?
+ABS/SRS/TCM/BCM | A (TCM: Q) | ? | ? (ABS/SRS mətni)
+O2 və katalizator | ? | ? | ?
+Yanacaq sistemi | ? | ? | ?
+Transmissiya | Q | ? | ?
+Avtomatik diaqnostika | Q (v1.7.0, qayda əsaslı) | ? | ?
+Xəta səbəbinin təhlili | Q | ? | ?
+Servis və qulluq | Q (tarix xatırlatması) | ? | ? (maintenance, serviceBook)
+Diaqnostika hesabatı | ? | ? | ?
+TXT / PDF ixracı | TXT, JSON: ? ; PDF: Y | ? | ?
+Offline | ? | ? | ?
